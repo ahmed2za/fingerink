@@ -5,8 +5,12 @@
   "type": "module",
   "license": "MIT",
   "scripts": {
+    "assets": "node scripts/fetch-model.mjs && node scripts/copy-wasm.mjs",
+    "predev": "npm run assets",
     "dev": "vite",
+    "prebuild": "npm run assets",
     "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
@@ -14,5 +18,8 @@
     "typescript": "^7.0.2",
     "vite": "^8.4.2",
     "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@mediapipe/tasks-vision": "^1.4.0"
   }
 }

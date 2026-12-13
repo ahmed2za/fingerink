@@ -6,7 +6,13 @@
     <title>fingerink</title>
   </head>
   <body>
-    <main id="app"></main>
+    <main class="stage">
+      <video id="video" playsinline muted></video>
+      <canvas id="ink"></canvas>
+      <div id="cursor" hidden></div>
+    </main>
+    <p id="status" role="status">Starting camera</p>
+    <p id="message" role="alert" hidden></p>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
