@@ -2,7 +2,7 @@ import "./style.css";
 import { cameraErrorMessage, startCamera } from "./camera";
 import { type Tool, Dwell } from "./dwell";
 import { pngName } from "./filename";
-import { GestureFilter, gestureOf } from "./gesture";
+import { GestureFilter, HandReader } from "./gesture";
 import { createTracker, type Tracker } from "./hands";
 import { Brush, clearInk, ERASER, exportPng } from "./ink";
 import { Pen } from "./pen";
@@ -103,14 +103,19 @@ async function start(): Promise<void> {
   canvas.height = video.videoHeight;
   stage.style.aspectRatio = `${video.videoWidth} / ${video.videoHeight}`;
   const stroke = new Pen();
+  const reader = new HandReader();
   const filter = new GestureFilter();
   const dwell = new Dwell();
   let hot: HTMLElement | null = null;
 
   const frame = (tMs: number): void => {
     const hand = tracker.detect(video, tMs);
-    const gesture = filter.update(hand ? gestureOf(hand) : "idle");
-    const tip = hand?.[8];
+    const gesture = filter.update(hand ? reader.read(hand) : reader.read([]));
+    // While pinching, the pen sits between thumb and index tips; otherwise the index tip points.
+    const index = hand?.[8];
+    const thumb = hand?.[4];
+    const tip =
+      index && thumb && gesture === "draw" ? { x: (index.x + thumb.x) / 2, y: (index.y + thumb.y) / 2 } : index;
     // The video is shown mirrored, so x is flipped to match what the user sees.
     const x = tip ? 1 - tip.x : 0;
     const y = tip ? tip.y : 0;
@@ -147,7 +152,7 @@ async function start(): Promise<void> {
         ? `Drawing in ${label}`
         : gesture === "select"
           ? "Pick a tool"
-          : `Ready, ${label}`;
+          : `Pinch to draw in ${label}`;
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);

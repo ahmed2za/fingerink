@@ -1,40 +1,55 @@
 import { describe, expect, it } from "vitest";
-import { GestureFilter, gestureOf } from "../src/gesture";
+import { GestureFilter, HandReader } from "../src/gesture";
 import { hand } from "./hand";
 
-describe("gestureOf", () => {
-  it("only index up is draw", () => {
-    expect(gestureOf(hand({ index: true }))).toBe("draw");
+const read = (...poses: Parameters<typeof hand>[]) => {
+  const r = new HandReader();
+  return poses.map((p) => r.read(hand(...p)));
+};
+
+describe("HandReader", () => {
+  it("pinching thumb and index draws", () => {
+    expect(read([{ index: true, thumb: "pinch" }])).toEqual(["draw"]);
   });
 
-  it("index and middle up is select", () => {
-    expect(gestureOf(hand({ index: true, middle: true }))).toBe("select");
+  it("pinching draws even with the index bent", () => {
+    expect(read([{ thumb: "pinch" }])).toEqual(["draw"]);
   });
 
-  it("fist is idle", () => {
-    expect(gestureOf(hand({}))).toBe("idle");
+  it("open index only is idle, so the hand can move without ink", () => {
+    expect(read([{ index: true }])).toEqual(["idle"]);
+  });
+
+  it("index and middle up select", () => {
+    expect(read([{ index: true, middle: true }])).toEqual(["select"]);
   });
 
   it("open palm is idle", () => {
-    expect(gestureOf(hand({ index: true, middle: true, ring: true, pinky: true }))).toBe("idle");
+    expect(read([{ index: true, middle: true, ring: true, pinky: true }])).toEqual(["idle"]);
   });
 
-  it("middle alone is idle", () => {
-    expect(gestureOf(hand({ middle: true }))).toBe("idle");
+  it("half closed keeps drawing once started", () => {
+    expect(read([{ index: true, thumb: "pinch" }], [{ index: true, thumb: "near" }])).toEqual(["draw", "draw"]);
+  });
+
+  it("half closed does not start drawing", () => {
+    expect(read([{ index: true, thumb: "near" }])).toEqual(["idle"]);
+  });
+
+  it("opening the fingers stops drawing", () => {
+    expect(read([{ index: true, thumb: "pinch" }], [{ index: true }])).toEqual(["draw", "idle"]);
+  });
+
+  it("pinch works with the hand turned sideways", () => {
+    expect(read([{ index: true, thumb: "pinch" }, Math.PI / 2])).toEqual(["draw"]);
+  });
+
+  it("select works with the hand pointing down", () => {
+    expect(read([{ index: true, middle: true }, Math.PI])).toEqual(["select"]);
   });
 
   it("short landmark list is idle", () => {
-    expect(gestureOf([])).toBe("idle");
-  });
-});
-
-describe("tilted hands", () => {
-  it("index pointing sideways still draws", () => {
-    expect(gestureOf(hand({ index: true }, Math.PI / 2))).toBe("draw");
-  });
-
-  it("two fingers pointing down still select", () => {
-    expect(gestureOf(hand({ index: true, middle: true }, Math.PI))).toBe("select");
+    expect(new HandReader().read([])).toBe("idle");
   });
 });
 
