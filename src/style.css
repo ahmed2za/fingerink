@@ -1,23 +1,55 @@
+:root {
+  --bg: #121316;
+  --panel: rgb(22 23 27 / 0.82);
+  --line: rgb(255 255 255 / 0.14);
+  --text: #eceef2;
+  --muted: #a3a8b3;
+  --focus: #8ab4ff;
+  --tool: #2563eb;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+::selection {
+  background: var(--focus);
+  color: #0b0c0e;
+}
+
 body {
   margin: 0;
   min-height: 100vh;
   display: grid;
   place-content: center;
-  gap: 12px;
-  background: #111;
-  color: #eee;
-  font-family: system-ui, sans-serif;
+  gap: 14px;
+  padding: 16px;
+  background: var(--bg);
+  color: var(--text);
+  font: 15px/1.45 system-ui, sans-serif;
 }
 
 .stage {
   position: relative;
-  width: min(100vw, 960px);
+  width: min(100vw - 32px, 1100px);
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #000;
+  box-shadow: 0 18px 50px rgb(0 0 0 / 0.45);
 }
 
 #video {
-  display: block;
+  position: absolute;
+  inset: 0;
   width: 100%;
+  height: 100%;
+  object-fit: cover;
   transform: scaleX(-1);
+  pointer-events: none;
+  transition: inset 0.35s cubic-bezier(0.16, 1, 0.3, 1), width 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+    height 0.35s cubic-bezier(0.16, 1, 0.3, 1), border-radius 0.35s;
 }
 
 #ink {
@@ -27,14 +59,130 @@ body {
   height: 100%;
 }
 
-#cursor {
+/* Whiteboard: white page, camera shrinks to a corner preview. */
+.board .stage {
+  background: #fff;
+}
+
+.board #video {
+  inset: auto 14px 14px auto;
+  width: 22%;
+  height: auto;
+  aspect-ratio: inherit;
+  border-radius: 10px;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.3);
+  opacity: 0.9;
+}
+
+.toolbar {
   position: absolute;
-  width: 14px;
-  height: 14px;
-  margin: -7px 0 0 -7px;
-  border: 2px solid #fff;
+  top: 14px;
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  gap: 18px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
+}
+
+.group {
+  display: flex;
+  gap: 6px;
+}
+
+.toolbar button {
+  display: grid;
+  place-items: center;
+  width: clamp(40px, 5.2vw, 60px);
+  aspect-ratio: 1;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.06);
+  color: var(--text);
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, scale 0.15s;
+}
+
+.toolbar button:hover,
+.toolbar button.hot {
+  background: rgb(255 255 255 / 0.16);
+}
+
+.toolbar button:active,
+.toolbar button.fired {
+  scale: 0.92;
+}
+
+.toolbar button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.toolbar button[aria-pressed="true"] {
+  border-color: var(--text);
+}
+
+.toolbar svg {
+  width: 46%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.swatch::after {
+  content: "";
+  width: 58%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--swatch);
+}
+
+[data-tool="blue"] { --swatch: #2563eb; }
+[data-tool="green"] { --swatch: #16a34a; }
+[data-tool="red"] { --swatch: #dc2626; }
+[data-tool="yellow"] { --swatch: #eab308; }
+
+#cursor {
+  --p: 0;
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
   border-radius: 50%;
   pointer-events: none;
+  background: conic-gradient(#fff calc(var(--p) * 1turn), transparent 0);
+  mask: radial-gradient(circle, transparent 8px, #000 9px);
+}
+
+#cursor::after {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border-radius: 50%;
+  background: var(--tool);
+  box-shadow: 0 0 0 2px #fff, 0 1px 4px rgb(0 0 0 / 0.5);
+}
+
+#cursor.select::after {
+  background: transparent;
+}
+
+#message {
+  position: absolute;
+  inset: auto 24px 24px;
+  margin: 0;
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: #2a1214;
+  color: #ffd9dc;
+  text-align: center;
 }
 
 #cursor[hidden],
@@ -42,8 +190,29 @@ body {
   display: none;
 }
 
-#status,
-#message {
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 24px;
+  width: min(100vw - 32px, 1100px);
+}
+
+.bar p {
   margin: 0;
-  text-align: center;
+}
+
+#status {
+  font-weight: 600;
+}
+
+.hint {
+  color: var(--muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #video,
+  .toolbar button {
+    transition: none;
+  }
 }
