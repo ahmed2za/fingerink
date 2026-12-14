@@ -2,7 +2,7 @@ import "./style.css";
 import { cameraErrorMessage, startCamera } from "./camera";
 import { gestureOf } from "./gesture";
 import { createTracker, type Tracker } from "./hands";
-import { drawSegment } from "./ink";
+import { Brush } from "./ink";
 import { Pen } from "./pen";
 
 const video = document.querySelector<HTMLVideoElement>("#video")!;
@@ -39,6 +39,7 @@ async function start(): Promise<void> {
   canvas.height = video.videoHeight;
   const ctx = canvas.getContext("2d")!;
   const pen = new Pen();
+  const brush = new Brush();
   const color = "#2563eb";
 
   const frame = (tMs: number): void => {
@@ -49,7 +50,8 @@ async function start(): Promise<void> {
     const point = tip ? { x: (1 - tip.x) * canvas.width, y: tip.y * canvas.height } : null;
 
     const segment = pen.update(gesture, point, tMs);
-    if (segment) drawSegment(ctx, segment, color);
+    if (segment) brush.stroke(ctx, segment, color);
+    else brush.end(ctx, color);
 
     cursor.hidden = !tip;
     if (tip) {
