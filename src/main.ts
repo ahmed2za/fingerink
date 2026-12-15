@@ -67,7 +67,8 @@ function use(tool: Tool): void {
 for (const b of buttons) b.addEventListener("click", () => use(b.dataset.tool as Tool));
 addEventListener("keydown", (e) => {
   const tool = KEYS[e.key.toLowerCase()];
-  if (tool && !e.ctrlKey && !e.metaKey && !e.altKey) use(tool);
+  // A held key repeats; without the repeat check, holding S saves a file per repeat.
+  if (tool && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) use(tool);
 });
 
 function fail(text: string): void {
