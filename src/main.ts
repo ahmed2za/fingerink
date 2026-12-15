@@ -45,7 +45,8 @@ function use(tool: Tool): void {
       a.href = URL.createObjectURL(blob);
       a.download = pngName(new Date());
       a.click();
-      URL.revokeObjectURL(a.href);
+      // Revoking in the same tick can cancel the download in some browsers.
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     });
   } else if (tool === "board") {
     const on = document.body.classList.toggle("board");
